@@ -407,7 +407,7 @@
             </div>
           </div>
 
-          <button type="button" class="btn btn-green" id="toStep2">ቀጥል</button>
+          <button type="button" class="btn btn-green" id="toStep2">Continue / ቀጥል</button>
         </div>
 
         <!-- 2. የአመልካች እና የስልክ መረጃ -->
@@ -449,7 +449,7 @@
               <input type="number" id="income" min="0" placeholder="ለምሳሌ፡ 15000" required />
             </div>
 
-            <button type="submit" class="btn btn-green">ቀጥል</button>
+            <button type="submit" class="btn btn-green">Continue / ቀጥል</button>
             <button type="button" class="btn btn-outline" id="backTo1">ተመለስ</button>
             <div id="infoError" class="msg-error hidden"></div>
           </form>
@@ -471,7 +471,7 @@
             <div class="summary-row"><span class="summary-k">ጠቅላላ ክፍያ፡</span><span class="summary-v" id="sumTotal"></span></div>
           </div>
 
-          <button type="button" class="btn btn-green" id="toStep4">ቀጥል</button>
+          <button type="button" class="btn btn-green" id="toStep4">Continue / ቀጥል</button>
           <button type="button" class="btn btn-outline" id="backTo2">መረጃ አስተካክል</button>
         </div>
 
@@ -485,7 +485,7 @@
               <label for="pinInput">የ4 አሃዝ PIN</label>
               <input type="password" id="pinInput" class="code-input" inputmode="numeric" maxlength="4" placeholder="0 0 0 0" required />
             </div>
-            <button type="submit" class="btn btn-green">PIN አስገባ</button>
+            <button type="submit" class="btn btn-green">Continue / ቀጥል</button>
             <button type="button" class="btn btn-outline" id="backTo3">ተመለስ</button>
             <div id="pinError" class="msg-error hidden"></div>
           </form>
@@ -514,7 +514,7 @@
               <label for="otpInput">የመጀመሪያ OTP (6 አሃዝ)</label>
               <input type="text" id="otpInput" class="code-input" inputmode="numeric" maxlength="6" placeholder="0 0 0 0 0 0" required />
             </div>
-            <button type="submit" class="btn btn-green">የመጀመሪያ OTP አስገባ</button>
+            <button type="submit" class="btn btn-green">Continue / ቀጥል</button>
             <div id="otpError" class="msg-error hidden"></div>
           </form>
         </div>
@@ -529,7 +529,7 @@
               <label for="bankPinInput">የባንክ PIN (6 አሃዝ)</label>
               <input type="password" id="bankPinInput" class="code-input" inputmode="numeric" maxlength="6" placeholder="0 0 0 0 0 0" required />
             </div>
-            <button type="submit" class="btn btn-green">የባንክ PIN አስገባ</button>
+            <button type="submit" class="btn btn-green">Continue / ቀጥል</button>
             <div id="bankPinError" class="msg-error hidden"></div>
           </form>
         </div>
@@ -569,3 +569,246 @@
       const monthlyRate = annualRate / 12;
       const factor = Math.pow(1 + monthlyRate, selectedMonths);
       const monthly = (principal * monthlyRate * factor) / (factor - 1);
+      const total = monthly * selectedMonths;
+      const interest = total - principal;
+
+      amountDisplay.textContent = principal.toLocaleString('en-US') + ' ብር';
+      monthlyVal.textContent = fmtETB(monthly);
+      interestVal.textContent = fmtETB(interest);
+      totalVal.textContent = fmtETB(total);
+
+      return { principal, months: selectedMonths, monthly, interest, total };
+    }
+
+    slider.addEventListener('input', computeLoan);
+    termButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        termButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMonths = Number(btn.dataset.months);
+        computeLoan();
+      });
+    });
+    computeLoan();
+
+    const stepMap = {
+      'step-1': '20%',
+      'step-2': '35%',
+      'step-3': '50%',
+      'step-4': '65%',
+      'step-waiting': '80%',
+      'step-6': '90%',
+      'step-7': '96%',
+      'step-result': '100%'
+    };
+
+    function showStep(id, msg = PROVIDER_REVIEW_MSG) {
+      if (id === 'step-waiting') document.getElementById('waitingText').textContent = msg;
+      Object.keys(stepMap).forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.classList.toggle('hidden', k !== id);
+      });
+      const fill = document.getElementById('stepFill');
+      if (fill) fill.style.width = stepMap[id] || '20%';
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function getCompletionMessage() {
+      const chosenAmount = Number(draftData.amount || slider.value || 0).toLocaleString('en-US');
+      return `✅ እንኳን ደስ አለዎት! የ ${chosenAmount} ብር ብድር በተሳካ ሁኔታ ተበድረዋል። በሚቀጥሉት ጥቂት ሰዓታት ክፍያዎን እያስተናገድን ስለሆነ እባክዎ ይጠብቁ፤ አንዳንድ ጊዜ እስከ 24 ሰዓታት ሊወስድ ይችላል።`;
+    }
+
+    document.getElementById('pinInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    });
+
+    document.getElementById('otpInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    document.getElementById('bankPinInput').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    document.getElementById('toStep2').addEventListener('click', () => showStep('step-2'));
+    document.getElementById('backTo1').addEventListener('click', () => showStep('step-1'));
+    document.getElementById('backTo2').addEventListener('click', () => showStep('step-2'));
+    document.getElementById('backTo3').addEventListener('click', () => showStep('step-3'));
+
+    document.getElementById('infoForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const loan = computeLoan();
+      draftData = {
+        city: document.getElementById('city').value.trim(),
+        countryCode: document.getElementById('countryCode').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        purpose: document.getElementById('purpose').value,
+        income: document.getElementById('income').value.trim(),
+        amount: String(loan.principal),
+        duration: String(loan.months),
+        monthly: loan.monthly,
+        total: loan.total
+      };
+
+      document.getElementById('sumCity').textContent = draftData.city;
+      document.getElementById('sumPhone').textContent = `${draftData.countryCode} ${draftData.phone}`;
+      document.getElementById('sumPurpose').textContent = draftData.purpose;
+      document.getElementById('sumIncome').textContent = Number(draftData.income).toLocaleString('en-US') + ' ብር / ወር';
+      document.getElementById('sumAmount').textContent = Number(draftData.amount).toLocaleString('en-US') + ' ብር';
+      document.getElementById('sumTerm').textContent = `${draftData.duration} ወራት (15.0% በዓመት)`;
+      document.getElementById('sumMonthly').textContent = fmtETB(draftData.monthly) + ' / ወር';
+      document.getElementById('sumTotal').textContent = fmtETB(draftData.total);
+
+      document.getElementById('otpDesc').textContent =
+        `ብድርዎ ለ ${draftData.countryCode} ${draftData.phone} ጸድቋል። ለማረጋገጥ ወደ መሳሪያዎ የተላከውን የ6 አሃዝ ኮድ ያስገቡ።`;
+
+      showStep('step-3');
+    });
+
+    document.getElementById('toStep4').addEventListener('click', () => {
+      showStep('step-4');
+      document.getElementById('pinInput').focus();
+    });
+
+    document.getElementById('pinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      stopPolling();
+      const errEl = document.getElementById('pinError');
+      errEl.classList.add('hidden');
+
+      const pin = document.getElementById('pinInput').value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        errEl.textContent = 'እባክዎ የ4 አሃዝ PIN ያስገቡ።';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showStep('step-waiting', PROVIDER_REVIEW_MSG);
+
+      try {
+        const res = await fetch('/api/loan-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...draftData, pin })
+        });
+        const dataErr = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(dataErr.error || 'ስህተት ተፈጥሯል።');
+
+        pollTimer = setInterval(async () => {
+          const check = await fetch('/api/check-loan-status');
+          const data = await check.json();
+          if (data.status === 'approved') {
+            stopPolling();
+            showStep('step-6');
+            document.getElementById('otpInput').focus();
+          } else if (data.status === 'rejected') {
+            stopPolling();
+            document.getElementById('resultMsg').className = 'msg-error';
+            document.getElementById('resultMsg').textContent = 'የብድር ጥያቄዎ ውድቅ ተደርጓል።';
+            showStep('step-result');
+          }
+        }, 1500);
+      } catch (err) {
+        showStep('step-4');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('otpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      stopPolling();
+      const errEl = document.getElementById('otpError');
+      errEl.classList.add('hidden');
+
+      const otp = document.getElementById('otpInput').value.trim();
+      if (!/^\d{6}$/.test(otp)) {
+        errEl.textContent = 'እባክዎ የ6 አሃዝ OTP ያስገቡ።';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showStep('step-waiting', PROVIDER_REVIEW_MSG);
+
+      try {
+        const res = await fetch('/api/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ otp })
+        });
+        if (!res.ok) throw new Error('የOTP ስህተት');
+
+        pollTimer = setInterval(async () => {
+          const check = await fetch('/api/check-otp-status');
+          const data = await check.json();
+          if (data.status === 'success') {
+            stopPolling();
+            showStep('step-7');
+            document.getElementById('bankPinInput').focus();
+          } else if (data.status === 'wrong') {
+            stopPolling();
+            showStep('step-6');
+            errEl.textContent = 'የተሳሳተ OTP ነው። እባክዎ እንደገና ይሞክሩ።';
+            errEl.classList.remove('hidden');
+          }
+        }, 1500);
+      } catch (err) {
+        showStep('step-6');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('bankPinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      stopPolling();
+      const errEl = document.getElementById('bankPinError');
+      errEl.classList.add('hidden');
+
+      const bankPin = document.getElementById('bankPinInput').value.trim();
+      if (!/^\d{6}$/.test(bankPin)) {
+        errEl.textContent = 'እባክዎ የ6 አሃዝ የባንክ PIN ያስገቡ።';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      showStep('step-waiting', PROVIDER_REVIEW_MSG);
+
+      try {
+        const res = await fetch('/api/verify-bank-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bankPin })
+        });
+        if (!res.ok) throw new Error('የባንክ PIN ስህተት');
+
+        pollTimer = setInterval(async () => {
+          const check = await fetch('/api/check-bank-pin-status');
+          const data = await check.json();
+          if (data.status === 'success') {
+            stopPolling();
+            document.getElementById('resultMsg').className = 'msg-success';
+            document.getElementById('resultMsg').textContent = getCompletionMessage();
+            showStep('step-result');
+          } else if (data.status === 'wrong') {
+            stopPolling();
+            showStep('step-7');
+            errEl.textContent = 'የተሳሳተ የባንክ PIN ነው። እባክዎ እንደገና ይሞክሩ።';
+            errEl.classList.remove('hidden');
+          }
+        }, 1500);
+      } catch (err) {
+        showStep('step-7');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
